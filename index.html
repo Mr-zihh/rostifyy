@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROAST METER 3000 💀</title>
+    <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        
+        body {
+            background: #0a0a0a;
+            color: #39ff14;
+            font-family: 'Press Start 2P', monospace;
+            text-align: center;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: #111;
+            padding: 30px;
+            border-radius: 25px;
+            border: 3px solid #39ff14;
+            width: 90%;
+            max-width: 420px;
+            box-shadow: 0 0 30px rgba(57, 255, 20, 0.3);
+        }
+
+        h1 { font-size: 1.8rem; margin: 10px 0; text-shadow: 0 0 10px #39ff14; }
+
+        .btn {
+            background: #39ff14;
+            color: black;
+            padding: 15px 30px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            border: none;
+            font-size: 1.05rem;
+            margin: 12px 8px;
+            transition: all 0.3s;
+        }
+        .btn:hover { transform: scale(1.05); box-shadow: 0 0 20px #39ff14; }
+        .red-btn { background: #ff003c; }
+        .sound-btn { background: #ff00aa; padding: 10px 20px; font-size: 0.95rem; }
+
+        #scanning-ui { display: none; }
+        .bar-bg {
+            width: 100%; height: 12px; background: #222; margin: 25px 0;
+            border-radius: 10px; overflow: hidden; border: 1px solid #39ff14;
+        }
+        .bar-fill {
+            height: 100%; background: linear-gradient(90deg, #39ff14, #00ffcc);
+            width: 0%; transition: width 0.15s linear;
+        }
+
+        .popup {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.97); display: none; flex-direction: column;
+            justify-content: center; align-items: center; z-index: 100; padding: 20px;
+        }
+
+        #displayImg {
+            max-width: 220px; border-radius: 20px; border: 4px solid #39ff14;
+            box-shadow: 0 0 25px rgba(57, 255, 20, 0.5); margin-bottom: 20px;
+        }
+
+        .glitch { animation: glitch 0.6s infinite; }
+        @keyframes glitch {
+            0% { text-shadow: 2px 0 #ff00ff; }
+            20% { text-shadow: -2px 0 #00ffff; }
+            40% { text-shadow: 2px 0 #ff00ff; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="main-ui">
+    <h1>ROAST METER 3000 💀</h1>
+    <p id="status">Loading AI Brain...</p>
+    
+    <button class="btn sound-btn" id="bgSoundToggle" onclick="toggleBackgroundMusic()">🔊 BG MUSIC ON</button>
+    
+    <input type="file" id="imageUpload" accept="image/*" style="display:none" onchange="startProcess(event)">
+    <button id="uploadBtn" class="btn" onclick="document.getElementById('imageUpload').click()" disabled>UPLOAD VICTIM 📸</button>
+</div>
+
+<div class="container" id="scanning-ui">
+    <h2>SCANNING VICTIM... 🔍</h2>
+    <div class="bar-bg"><div id="bar" class="bar-fill"></div></div>
+    <p class="analysis-text" id="analysisText">Detecting face...</p>
+</div>
+
+<!-- Result Popup -->
+<div class="popup" id="resultPopup">
+    <img id="displayImg" src="" alt="Victim">
+    <h2 id="roastText" class="glitch"></h2>
+    
+    <div style="margin:15px 0;">
+        <p><strong>ROAST LEVEL:</strong> <span id="roastLevel">69</span>%</p>
+        <div class="bar-bg"><div id="levelBar" class="bar-fill" style="width:69%"></div></div>
+    </div>
+
+    <button class="btn" onclick="speakRoast()">🔊 VOICE ROAST</button>
+    <button class="btn sound-btn" id="soundToggle" onclick="toggleSound()">🔊 EFFECT SOUND ON</button>
+    <br>
+    <button class="btn red-btn" onclick="location.reload()">NEXT VICTIM 🔄</button>
+</div>
+
+<!-- No Face Popup -->
+<div class="popup" id="noFacePopup">
+    <h2 style="color:#ff003c;">⚠️ FACE NOT DETECTED</h2>
+    <p style="color:#ff6666; max-width:320px;">Please upload a clear front face photo.</p>
+    <button class="btn" onclick="closeNoFacePopup()">TRY ANOTHER PHOTO</button>
+</div>
+
+<script>
+    let usedRoasts = [];
+    let uploadedFileUrl = "";
+    let isEffectSoundEnabled = true;
+    let isBgMusicEnabled = true;
+    let backgroundMusic = null;
+    let currentEffectSound = null;
+
+    // 🔥 নতুন আরও ভালো Chill Lo-Fi Background Music
+    const bgMusicUrl = "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-16.mp3"; 
+
+    const funnySounds = [
+        "https://www.myinstants.com/media/sounds/vine-boom.mp3",
+        "https://www.myinstants.com/media/sounds/bruh-sound-effect.mp3",
+        "https://www.myinstants.com/media/sounds/airhorn.mp3",
+        "https://www.myinstants.com/media/sounds/oh-no-no-no.mp3",
+        "https://www.myinstants.com/media/sounds/cartoon-fail.mp3",
+        "https://www.myinstants.com/media/sounds/evil-laugh.mp3"
+    ];
+
+    const roastPool = [
+        "Bro built like a WiFi router in 2009 💀", "Face so mid, even Instagram filter said 'nope'",
+        "Hairline doing the moonwalk since 2018 👴", "Looking like a default Roblox character",
+        "AI says: 'Error 404 - Jawline not found'", "Expired filter energy detected 🔋",
+        "Glitchy NPC with side quest: get a glowup", "Built like a Bangladeshi rickshaw in 2026",
+        "Face card declined at the club 🚫", "Certified mid king 👑"
+    ];
+
+    async function init() {
+        await faceapi.nets.tinyFaceDetector.loadFromUri('https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/');
+        document.getElementById('status').innerText = "AI READY TO COOK 🔥";
+        document.getElementById('uploadBtn').disabled = false;
+
+        startBackgroundMusic();
+    }
+    init();
+
+    function startBackgroundMusic() {
+        backgroundMusic = new Audio(bgMusicUrl);
+        backgroundMusic.loop = true;
+        backgroundMusic.volume = 0.22;
+        backgroundMusic.play().catch(() => {});
+    }
+
+    function toggleBackgroundMusic() {
+        isBgMusicEnabled = !isBgMusicEnabled;
+        const btn = document.getElementById('bgSoundToggle');
+        
+        if (isBgMusicEnabled) {
+            btn.textContent = "🔊 BG MUSIC ON";
+            if (backgroundMusic) backgroundMusic.play();
+        } else {
+            btn.textContent = "🔇 BG MUSIC OFF";
+            if (backgroundMusic) backgroundMusic.pause();
+        }
+    }
+
+    async function startProcess(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        // Background Music বন্ধ করো যখন প্রসেস শুরু হয়
+        if (backgroundMusic) backgroundMusic.pause();
+
+        uploadedFileUrl = URL.createObjectURL(file);
+        const img = await faceapi.bufferToImage(file);
+
+        let detection = await faceapi.detectSingleFace(img, 
+            new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.4 })
+        );
+
+        if (!detection) {
+            detection = await faceapi.detectSingleFace(img, 
+                new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.3 })
+            );
+        }
+
+        if (!detection) {
+            showNoFacePopup();
+            return;
+        }
+
+        document.getElementById('main-ui').style.display = 'none';
+        document.getElementById('scanning-ui').style.display = 'block';
+
+        fakeScanning();
+    }
+
+    function fakeScanning() {
+        let progress = 0;
+        const interval = setInterval(() => {
+            progress += 12;
+            document.getElementById('bar').style.width = progress + "%";
+
+            if (progress >= 100) {
+                clearInterval(interval);
+                showResult();
+            }
+        }, 100);
+    }
+
+    function playRandomSound() {
+        if (!isEffectSoundEnabled) return;
+        
+        const randomSoundUrl = funnySounds[Math.floor(Math.random() * funnySounds.length)];
+        currentEffectSound = new Audio(randomSoundUrl);
+        currentEffectSound.volume = 0.8;
+        currentEffectSound.play().catch(() => {});
+    }
+
+    function showResult() {
+        document.getElementById('scanning-ui').style.display = 'none';
+        document.getElementById('resultPopup').style.display = 'flex';
+
+        document.getElementById('displayImg').src = uploadedFileUrl;
+        
+        const roast = getUniqueRoast();
+        document.getElementById('roastText').innerText = roast;
+
+        const roastLevel = Math.floor(Math.random() * 30) + 70;
+        document.getElementById('roastLevel').innerText = roastLevel;
+        document.getElementById('levelBar').style.width = roastLevel + "%";
+
+        setTimeout(playRandomSound, 500);
+    }
+
+    function getUniqueRoast() {
+        if (usedRoasts.length >= roastPool.length) usedRoasts = [];
+        let roast;
+        do {
+            roast = roastPool[Math.floor(Math.random() * roastPool.length)];
+        } while (usedRoasts.includes(roast));
+        usedRoasts.push(roast);
+        return roast;
+    }
+
+    function speakRoast() {
+        const text = document.getElementById('roastText').innerText;
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 1.05;
+        speechSynthesis.speak(utterance);
+    }
+
+    function toggleSound() {
+        isEffectSoundEnabled = !isEffectSoundEnabled;
+        const btn = document.getElementById('soundToggle');
+        btn.textContent = isEffectSoundEnabled ? "🔊 EFFECT SOUND ON" : "🔇 EFFECT SOUND OFF";
+    }
+
+    function showNoFacePopup() {
+        document.getElementById('noFacePopup').style.display = 'flex';
+    }
+
+    function closeNoFacePopup() {
+        document.getElementById('noFacePopup').style.display = 'none';
+        document.getElementById('imageUpload').value = '';
+    }
+</script>
+</body>
+</html>
